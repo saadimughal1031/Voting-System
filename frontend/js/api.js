@@ -96,6 +96,13 @@ const adminAPI = {
     });
   },
 
+  createFullElection: async (electionData) => {
+    return apiCall('/admin/elections/full', {
+      method: 'POST',
+      body: JSON.stringify(electionData)
+    });
+  },
+
   startElection: async (electionId) => {
     return apiCall(`/admin/elections/${electionId}/start`, {
       method: 'POST'

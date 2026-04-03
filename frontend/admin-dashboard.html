@@ -38,21 +38,41 @@
       <!-- Create Election Section -->
       <div class="admin-section">
         <h2 class="section-title">
-          <i class="fas fa-plus-circle"></i> Create Election
+          <i class="fas fa-tools"></i> Election Builder
         </h2>
-        <div class="card">
-          <form id="createElectionForm">
-            <div class="form-group">
-              <label class="form-label" for="electionName">Election Name *</label>
-              <input type="text" id="electionName" class="form-input" placeholder="Enter election name" required>
+        <div class="card" style="padding: 2rem;">
+          <form id="builderForm">
+            <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; font-size: 1.25rem;">1. Election Details</h3>
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label class="form-label" for="builderElectionId">Election ID (Unique Number) *</label>
+                <input type="number" id="builderElectionId" class="form-input" placeholder="e.g. 2026" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="builderElectionName">Election Name *</label>
+                <input type="text" id="builderElectionName" class="form-input" placeholder="Enter election name" required>
+              </div>
             </div>
             <div class="form-group">
-              <label class="form-label" for="electionDescription">Description (Optional)</label>
-              <textarea id="electionDescription" class="form-textarea" placeholder="Enter election description"></textarea>
+              <label class="form-label" for="builderElectionDesc">Description (Optional)</label>
+              <textarea id="builderElectionDesc" class="form-textarea" placeholder="Enter election description"></textarea>
             </div>
-            <button type="submit" class="btn btn-primary">
-              <i class="fas fa-plus"></i> Create Election
-            </button>
+
+            <h3 style="margin-top: 2rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; font-size: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+              <span>2. Parties & Candidates <span style="font-size: 0.8rem; color: var(--accent-danger); font-weight: normal; margin-left: 0.5rem;">(Must add at least 1 party + 1 candidate)</span></span>
+              <button type="button" class="btn btn-secondary" onclick="addBuilderParty()" style="font-size: 0.8rem; padding: 0.4rem 0.8rem;">
+                <i class="fas fa-plus"></i> Add Party
+              </button>
+            </h3>
+            <div id="builderPartiesContainer" style="margin-bottom: 2rem; min-height: 100px;">
+              <!-- Dynamic parties inserted here via JS -->
+            </div>
+
+            <div style="background-color: var(--background-color); padding: 1.5rem; border-radius: 8px; text-align: right; margin-top: 2rem; border: 1px solid var(--border-color);">
+              <button type="submit" class="btn btn-success" style="font-size: 1.1rem; padding: 0.8rem 2rem;">
+                <i class="fas fa-save"></i> Save Full Election
+              </button>
+            </div>
           </form>
         </div>
       </div>
@@ -292,28 +312,204 @@
       });
     }
 
-    // Create election form
-    document.getElementById('createElectionForm').addEventListener('submit', async (e) => {
+    // Builder Logic
+    let builderParties = [];
+    
+    function addBuilderParty() {
+      const partyId = Date.now();
+      builderParties.push({ id: partyId, name: '', image: null, candidates: [] });
+      renderBuilder();
+    }
+    
+    function removeBuilderParty(partyId) {
+      builderParties = builderParties.filter(p => p.id !== partyId);
+      renderBuilder();
+    }
+    
+    function updateBuilderPartyName(partyId, name) {
+      const party = builderParties.find(p => p.id === partyId);
+      if (party) party.name = name;
+    }
+    
+    async function updateBuilderPartyImage(partyId, input) {
+      const party = builderParties.find(p => p.id === partyId);
+      if (party && input.files[0]) {
+        if (input.files[0].size > 2 * 1024 * 1024) {
+          utils.showToast('Image size should be less than 2MB', 'error');
+          return;
+        }
+        party.image = await utils.imageToBase64(input.files[0]);
+        renderBuilder();
+      }
+    }
+
+    function addBuilderCandidate(partyId) {
+      const party = builderParties.find(p => p.id === partyId);
+      if (party) {
+        party.candidates.push({ id: Date.now(), name: '', image: null });
+        renderBuilder();
+      }
+    }
+    
+    function removeBuilderCandidate(partyId, candId) {
+      const party = builderParties.find(p => p.id === partyId);
+      if (party) {
+        party.candidates = party.candidates.filter(c => c.id !== candId);
+        renderBuilder();
+      }
+    }
+
+    function updateBuilderCandidateName(partyId, candId, name) {
+      const party = builderParties.find(p => p.id === partyId);
+      if (party) {
+        const cand = party.candidates.find(c => c.id === candId);
+        if (cand) cand.name = name;
+      }
+    }
+
+    async function updateBuilderCandidateImage(partyId, candId, input) {
+      const party = builderParties.find(p => p.id === partyId);
+      if (party && input.files[0]) {
+        if (input.files[0].size > 2 * 1024 * 1024) {
+          utils.showToast('Image size should be less than 2MB', 'error');
+          return;
+        }
+        const cand = party.candidates.find(c => c.id === candId);
+        if (cand) {
+          cand.image = await utils.imageToBase64(input.files[0]);
+          renderBuilder();
+        }
+      }
+    }
+
+    function renderBuilder() {
+      const container = document.getElementById('builderPartiesContainer');
+      if (!container) return;
+      if (builderParties.length === 0) {
+        container.innerHTML = '<div style="text-align: center; color: var(--text-secondary); padding: 2rem;">No parties added yet. Click "Add Party" above.</div>';
+        return;
+      }
+      
+      let html = '';
+      builderParties.forEach((party, index) => {
+        html += `
+          <div style="border: 1px solid var(--border-color); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; background-color: var(--background-color);">
+            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 1rem;">
+              <h4 style="margin:0; font-size: 1.1rem; color: var(--primary-color);">Party ${index + 1}</h4>
+              <button type="button" class="btn btn-danger" onclick="removeBuilderParty(${party.id})" style="font-size: 0.8rem; padding: 0.2rem 0.5rem;"><i class="fas fa-trash"></i> Remove</button>
+            </div>
+            
+            <div class="grid grid-2">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: 0.85rem;">Party Name *</label>
+                <input type="text" class="form-input" value="${party.name.replace(/"/g, '&quot;')}" onchange="updateBuilderPartyName(${party.id}, this.value)" placeholder="Enter party name" required>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: 0.85rem;">Party Logo</label>
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                  ${party.image ? `<img src="${party.image}" style="width:40px; height:40px; object-fit:contain; background:white; border-radius:4px; border:1px solid #ccc;">` : `<div style="width:40px; height:40px; background:#ddd; display:flex; align-items:center; justify-content:center; font-size:0.7rem; border-radius:4px; border:1px solid #ccc;">None</div>`}
+                  <input type="file" accept="image/*" onchange="updateBuilderPartyImage(${party.id}, this)">
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-left: 0; background: white; border: 1px solid var(--border-color); border-radius: 6px; padding: 1rem; margin-top: 1rem;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <h5 style="margin:0; font-size: 0.95rem;">Candidates in ${party.name || 'this party'}</h5>
+                <button type="button" class="btn btn-secondary" onclick="addBuilderCandidate(${party.id})" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;"><i class="fas fa-plus"></i> Add Candidate</button>
+              </div>
+              
+              ${party.candidates.length === 0 ? '<div style="color: var(--text-secondary); font-size: 0.85rem; text-align: center; padding: 0.5rem;">No candidates added.</div>' : ''}
+              
+              ${party.candidates.map((cand, cIndex) => `
+                <div style="background: var(--background-color); border: 1px dashed #ccc; border-radius: 4px; padding: 1rem; margin-bottom: 0.5rem; display: flex; gap: 1rem; align-items: flex-start; flex-wrap: wrap;">
+                  <div style="flex-grow: 1; min-width: 200px;">
+                    <label class="form-label" style="font-size: 0.8rem; margin-bottom: 0.2rem;">Candidate Name *</label>
+                    <input type="text" class="form-input" value="${cand.name.replace(/"/g, '&quot;')}" onchange="updateBuilderCandidateName(${party.id}, ${cand.id}, this.value)" placeholder="Candidate Name" required style="margin-bottom: 0.5rem; padding: 0.5rem;">
+                  </div>
+                  <div style="min-width: 150px;">
+                    <label class="form-label" style="font-size: 0.8rem; margin-bottom: 0.2rem;">Photo</label>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                      ${cand.image ? `<img src="${cand.image}" style="width:36px; height:36px; border-radius:50%; object-fit:cover; border:1px solid #ccc;">` : `<div style="width:36px; height:36px; border-radius:50%; background:#ddd; border:1px solid #ccc;"></div>`}
+                      <input type="file" accept="image/*" onchange="updateBuilderCandidateImage(${party.id}, ${cand.id}, this)" style="font-size: 0.75rem; width: 140px;">
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-danger" onclick="removeBuilderCandidate(${party.id}, ${cand.id})" style="font-size: 0.7rem; padding: 0.3rem 0.5rem; margin-top: 1.2rem;" title="Remove Candidate"><i class="fas fa-times"></i></button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    }
+
+    document.getElementById('builderForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       
-      const name = document.getElementById('electionName').value.trim();
-      const description = document.getElementById('electionDescription').value.trim();
+      const idStr = document.getElementById('builderElectionId').value.trim();
+      const name = document.getElementById('builderElectionName').value.trim();
+      const description = document.getElementById('builderElectionDesc').value.trim();
+      const id = parseInt(idStr, 10);
 
-      if (!name) {
-        utils.showToast('Election name is required', 'error');
+      if (!id || !name) {
+        utils.showToast('Election ID and Name are required', 'error');
+        return;
+      }
+      if (builderParties.length === 0) {
+        utils.showToast('You must add at least 1 party', 'error');
+        return;
+      }
+      
+      let hasCand = false;
+      let missingFields = false;
+      const cleanParties = builderParties.map(p => {
+        if (!p.name.trim()) missingFields = true;
+        p.candidates.forEach(c => {
+           if (!c.name.trim()) missingFields = true;
+        });
+        if (p.candidates.length > 0) hasCand = true;
+        return {
+          name: p.name.trim(),
+          image: p.image,
+          candidates: p.candidates.map(c => ({ name: c.name.trim(), image: c.image }))
+        };
+      });
+
+      if (missingFields) {
+        utils.showToast('Please fill in all party and candidate names', 'error');
+        return;
+      }
+      if (!hasCand) {
+        utils.showToast('You must add at least 1 candidate across all parties', 'error');
         return;
       }
 
+      const prevBtnContent = e.submitter.innerHTML;
+      e.submitter.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+      e.submitter.disabled = true;
+
       try {
-        await adminAPI.createElection({ name, description });
-        utils.showToast('Election created successfully', 'success');
-        document.getElementById('createElectionForm').reset();
+        await adminAPI.createFullElection({ id, name, description, parties: cleanParties });
+        utils.showToast('Election built successfully!', 'success');
+        document.getElementById('builderForm').reset();
+        builderParties = [];
+        renderBuilder();
         loadElectionsList();
         loadElectionsForDropdowns();
+        loadPartiesList();
+        loadCandidatesList();
       } catch (error) {
         utils.showToast(error.message || 'Failed to create election', 'error');
+      } finally {
+        e.submitter.innerHTML = prevBtnContent;
+        e.submitter.disabled = false;
       }
     });
+
+    // Initialize builder
+    renderBuilder();
+
 
     // Load parties list
     async function loadPartiesList() {

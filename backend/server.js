@@ -307,6 +307,62 @@ app.post('/api/admin/elections', async (req, res) => {
   }
 });
 
+// Create full election (unified endpoint)
+app.post('/api/admin/elections/full', async (req, res) => {
+  try {
+    const { id, name, description, parties } = req.body;
+
+    if (!id || !name) {
+      return res.status(400).json({ error: 'Election ID and name are required' });
+    }
+    if (!parties || parties.length === 0) {
+      return res.status(400).json({ error: 'At least one party is required' });
+    }
+    
+    // Validate candidates across all parties
+    let hasCandidates = false;
+    for (const party of parties) {
+      if (party.candidates && party.candidates.length > 0) {
+        hasCandidates = true;
+        break;
+      }
+    }
+    if (!hasCandidates) {
+      return res.status(400).json({ error: 'At least one candidate is required' });
+    }
+
+    try {
+      // Create election with explicit ID
+      await run('INSERT INTO elections (id, name, description) VALUES (?, ?, ?)', [id, name, description || null]);
+      
+      for (const party of parties) {
+        const pRes = await run('INSERT INTO parties (election_id, name, image) VALUES (?, ?, ?)', [id, party.name, party.image || null]);
+        
+        if (party.candidates) {
+          for (const cand of party.candidates) {
+            await run('INSERT INTO candidates (election_id, party_id, name, image) VALUES (?, ?, ?, ?)', [id, pRes.id, cand.name, cand.image || null]);
+          }
+        }
+      }
+      res.status(201).json({ message: 'Full election created successfully', electionId: id });
+    } catch (dbErr) {
+      // Clean up on failure to emulate a transaction
+      try {
+        await run('DELETE FROM candidates WHERE election_id = ?', [id]);
+        await run('DELETE FROM parties WHERE election_id = ?', [id]);
+        await run('DELETE FROM elections WHERE id = ?', [id]);
+      } catch (e) {}
+      throw dbErr;
+    }
+  } catch (err) {
+    if (err.message && err.message.includes('UNIQUE constraint failed: elections.id')) {
+        return res.status(409).json({ error: 'Election with this ID already exists.' });
+    }
+    console.error('Error creating full election:', err);
+    res.status(500).json({ error: 'Failed to create full election' });
+  }
+});
+
 // Start election
 app.post('/api/admin/elections/:id/start', async (req, res) => {
   try {
