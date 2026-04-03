@@ -322,7 +322,17 @@
         const container = document.getElementById('partiesList');
         
         if (parties.length === 0) {
-          container.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">No parties created yet.</p>';
+          container.innerHTML = `
+            <div style="text-align: center; color: var(--text-secondary); margin-bottom: 2rem;">No parties created yet.</div>
+            <div class="grid grid-3">
+              <div class="party-card" style="border: 2px dashed var(--border-color); cursor: pointer; display: flex; align-items: center; justify-content: center; min-height: 200px;" onclick="showAddPartyModal()">
+                <div style="text-align: center;">
+                  <i class="fas fa-plus" style="font-size: 3rem; color: var(--text-secondary); margin-bottom: 1rem;"></i>
+                  <h3 class="card-title-small">Add Party</h3>
+                </div>
+              </div>
+            </div>
+          `;
           return;
         }
 
@@ -380,7 +390,17 @@
         const container = document.getElementById('candidatesList');
         
         if (candidates.length === 0) {
-          container.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">No candidates created yet.</p>';
+          container.innerHTML = `
+            <div style="text-align: center; color: var(--text-secondary); margin-bottom: 2rem;">No candidates created yet.</div>
+            <div class="grid grid-3">
+              <div class="candidate-card" style="border: 2px dashed var(--border-color); cursor: pointer; display: flex; align-items: center; justify-content: center; min-height: 200px;" onclick="showAddCandidateModal()">
+                <div style="text-align: center;">
+                  <i class="fas fa-plus" style="font-size: 3rem; color: var(--text-secondary); margin-bottom: 1rem;"></i>
+                  <h3 class="card-title-small">Add Candidate</h3>
+                </div>
+              </div>
+            </div>
+          `;
           return;
         }
 
