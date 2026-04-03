@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voter Registration - Online Voting System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-logo">
+        <i class="fas fa-vote-yea"></i> Voting System
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="voter-register.html">Voter Registration</a></li>
+        <li><a href="voter-login.html">Voter Login</a></li>
+        <li><a href="cast-vote.html">Cast Vote</a></li>
+        <li><a href="results.html">Results</a></li>
+        <li><a href="admin-login.html">Admin</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <div class="container">
+      <div class="page-header">
+        <h1>Voter Registration</h1>
+        <p>Register yourself to participate in elections</p>
+      </div>
+
+      <div class="card" style="max-width: 600px; margin: 0 auto;">
+        <form id="registerForm">
+          <div class="form-group">
+            <label class="form-label" for="cnic">
+              <i class="fas fa-id-card"></i> CNIC (13 digits)
+            </label>
+            <input 
+              type="text" 
+              id="cnic" 
+              name="cnic" 
+              class="form-input" 
+              placeholder="Enter your 13-digit CNIC"
+              maxlength="13"
+              required
+            >
+            <span class="form-error" id="cnicError"></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="name">
+              <i class="fas fa-user"></i> Full Name
+            </label>
+            <input 
+              type="text" 
+              id="name" 
+              name="name" 
+              class="form-input" 
+              placeholder="Enter your full name"
+              required
+            >
+            <span class="form-error" id="nameError"></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="fatherName">
+              <i class="fas fa-user-friends"></i> Father's Name
+            </label>
+            <input 
+              type="text" 
+              id="fatherName" 
+              name="fatherName" 
+              class="form-input" 
+              placeholder="Enter your father's name"
+              required
+            >
+            <span class="form-error" id="fatherNameError"></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="address">
+              <i class="fas fa-map-marker-alt"></i> Address
+            </label>
+            <textarea 
+              id="address" 
+              name="address" 
+              class="form-textarea" 
+              placeholder="Enter your complete address"
+              required
+            ></textarea>
+            <span class="form-error" id="addressError"></span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="photo">
+              <i class="fas fa-camera"></i> Photo (Optional)
+            </label>
+            <div class="photo-upload">
+              <img id="photoPreview" class="photo-preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Crect fill='%23ddd' width='150' height='150'/%3E%3Ctext fill='%23999' font-family='sans-serif' font-size='14' dy='10.5' font-weight='bold' x='50%25' y='50%25' text-anchor='middle'%3ENo Photo%3C/text%3E%3C/svg%3E" alt="Photo Preview">
+              <input 
+                type="file" 
+                id="photo" 
+                name="photo" 
+                accept="image/*"
+                style="display: none;"
+              >
+              <button type="button" class="btn btn-secondary" onclick="document.getElementById('photo').click()">
+                <i class="fas fa-upload"></i> Upload Photo
+              </button>
+            </div>
+            <span class="form-error" id="photoError"></span>
+          </div>
+
+          <div class="btn-group" style="justify-content: center; margin-top: 2rem;">
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+              <i class="fas fa-user-plus"></i> Register
+            </button>
+            <a href="index.html" class="btn btn-secondary">
+              <i class="fas fa-times"></i> Cancel
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    let photoBase64 = null;
+
+    // Photo preview
+    document.getElementById('photo').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        if (file.size > 2 * 1024 * 1024) {
+          utils.showToast('Image size should be less than 2MB', 'error');
+          return;
+        }
+        try {
+          photoBase64 = await utils.imageToBase64(file);
+          document.getElementById('photoPreview').src = photoBase64;
+        } catch (error) {
+          utils.showToast('Error loading image', 'error');
+        }
+      }
+    });
+
+    // CNIC input validation (numbers only)
+    document.getElementById('cnic').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '');
+      const error = utils.validateCNIC(e.target.value);
+      const errorEl = document.getElementById('cnicError');
+      if (error && e.target.value.length > 0) {
+        errorEl.textContent = error;
+      } else {
+        errorEl.textContent = '';
+      }
+    });
+
+    // Form submission
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const submitBtn = document.getElementById('submitBtn');
+      const originalText = submitBtn.innerHTML;
+      
+      // Validate CNIC
+      const cnic = document.getElementById('cnic').value;
+      const cnicError = utils.validateCNIC(cnic);
+      if (cnicError) {
+        document.getElementById('cnicError').textContent = cnicError;
+        utils.showToast(cnicError, 'error');
+        return;
+      }
+
+      // Get form data
+      const formData = {
+        cnic: cnic,
+        name: document.getElementById('name').value.trim(),
+        father_name: document.getElementById('fatherName').value.trim(),
+        address: document.getElementById('address').value.trim(),
+        photo: photoBase64
+      };
+
+      // Validate required fields
+      if (!formData.name || !formData.father_name || !formData.address) {
+        utils.showToast('Please fill all required fields', 'error');
+        return;
+      }
+
+      // Disable submit button
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="loading"></span> Registering...';
+
+      try {
+        await voterAPI.register(formData);
+        utils.showToast('Registration successful! You can now login.', 'success');
+        
+        // Reset form
+        document.getElementById('registerForm').reset();
+        document.getElementById('photoPreview').src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Crect fill='%23ddd' width='150' height='150'/%3E%3Ctext fill='%23999' font-family='sans-serif' font-size='14' dy='10.5' font-weight='bold' x='50%25' y='50%25' text-anchor='middle'%3ENo Photo%3C/text%3E%3C/svg%3E";
+        photoBase64 = null;
+        
+        // Redirect to login after 2 seconds
+        setTimeout(() => {
+          window.location.href = 'voter-login.html';
+        }, 2000);
+      } catch (error) {
+        utils.showToast(error.message || 'Registration failed', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+      }
+    });
+  </script>
+</body>
+</html>

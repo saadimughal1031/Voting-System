@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login - Online Voting System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-logo">
+        <i class="fas fa-vote-yea"></i> Voting System
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="voter-register.html">Voter Registration</a></li>
+        <li><a href="voter-login.html">Voter Login</a></li>
+        <li><a href="cast-vote.html">Cast Vote</a></li>
+        <li><a href="results.html">Results</a></li>
+        <li><a href="admin-login.html">Admin</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <div class="container">
+      <div class="page-header">
+        <h1>Admin Login</h1>
+        <p>Administrator access portal</p>
+      </div>
+
+      <div class="card" style="max-width: 500px; margin: 0 auto;">
+        <form id="adminLoginForm">
+          <div class="form-group">
+            <label class="form-label" for="username">
+              <i class="fas fa-user-shield"></i> Username
+            </label>
+            <input 
+              type="text" 
+              id="username" 
+              name="username" 
+              class="form-input" 
+              placeholder="Enter admin username"
+              required
+              autofocus
+            >
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">
+              <i class="fas fa-lock"></i> Password
+            </label>
+            <input 
+              type="password" 
+              id="password" 
+              name="password" 
+              class="form-input" 
+              placeholder="Enter admin password"
+              required
+            >
+          </div>
+
+          <div class="btn-group" style="justify-content: center; margin-top: 2rem;">
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+              <i class="fas fa-sign-in-alt"></i> Login
+            </button>
+            <a href="index.html" class="btn btn-secondary">
+              <i class="fas fa-times"></i> Cancel
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Form submission
+    document.getElementById('adminLoginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const submitBtn = document.getElementById('submitBtn');
+      const originalText = submitBtn.innerHTML;
+      
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!username || !password) {
+        utils.showToast('Please enter both username and password', 'error');
+        return;
+      }
+
+      // Disable submit button
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="loading"></span> Logging in...';
+
+      try {
+        await adminAPI.login(username, password);
+        utils.showToast('Login successful!', 'success');
+        
+        // Store admin session
+        sessionStorage.setItem('adminLoggedIn', 'true');
+        
+        // Redirect to admin dashboard
+        setTimeout(() => {
+          window.location.href = 'admin-dashboard.html';
+        }, 1000);
+      } catch (error) {
+        utils.showToast(error.message || 'Invalid credentials', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+      }
+    });
+  </script>
+</body>
+</html>

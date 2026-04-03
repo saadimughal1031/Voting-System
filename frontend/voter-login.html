@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Voter Login - Online Voting System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-logo">
+        <i class="fas fa-vote-yea"></i> Voting System
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="voter-register.html">Voter Registration</a></li>
+        <li><a href="voter-login.html">Voter Login</a></li>
+        <li><a href="cast-vote.html">Cast Vote</a></li>
+        <li><a href="results.html">Results</a></li>
+        <li><a href="admin-login.html">Admin</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <div class="container">
+      <div class="page-header">
+        <h1>Voter Login</h1>
+        <p>Login with your CNIC to access voting</p>
+      </div>
+
+      <div class="card" style="max-width: 500px; margin: 0 auto;">
+        <form id="loginForm">
+          <div class="form-group">
+            <label class="form-label" for="cnic">
+              <i class="fas fa-id-card"></i> CNIC (13 digits)
+            </label>
+            <input 
+              type="text" 
+              id="cnic" 
+              name="cnic" 
+              class="form-input" 
+              placeholder="Enter your 13-digit CNIC"
+              maxlength="13"
+              required
+              autofocus
+            >
+            <span class="form-error" id="cnicError"></span>
+          </div>
+
+          <div class="btn-group" style="justify-content: center; margin-top: 2rem;">
+            <button type="submit" class="btn btn-primary" id="submitBtn">
+              <i class="fas fa-sign-in-alt"></i> Login
+            </button>
+            <a href="voter-register.html" class="btn btn-secondary">
+              <i class="fas fa-user-plus"></i> Register
+            </a>
+          </div>
+
+          <div style="text-align: center; margin-top: 1.5rem;">
+            <p style="color: var(--text-secondary);">
+              Not registered? <a href="voter-register.html" style="color: var(--accent-primary);">Register here</a>
+            </p>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // CNIC input validation (numbers only)
+    document.getElementById('cnic').addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '');
+      const error = utils.validateCNIC(e.target.value);
+      const errorEl = document.getElementById('cnicError');
+      if (error && e.target.value.length > 0) {
+        errorEl.textContent = error;
+      } else {
+        errorEl.textContent = '';
+      }
+    });
+
+    // Form submission
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const submitBtn = document.getElementById('submitBtn');
+      const originalText = submitBtn.innerHTML;
+      
+      // Validate CNIC
+      const cnic = document.getElementById('cnic').value;
+      const cnicError = utils.validateCNIC(cnic);
+      if (cnicError) {
+        document.getElementById('cnicError').textContent = cnicError;
+        utils.showToast(cnicError, 'error');
+        return;
+      }
+
+      // Disable submit button
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="loading"></span> Logging in...';
+
+      try {
+        const response = await voterAPI.login(cnic);
+        utils.showToast('Login successful!', 'success');
+        
+        // Store voter info in sessionStorage
+        sessionStorage.setItem('voterCNIC', cnic);
+        sessionStorage.setItem('voterName', response.voter.name);
+        
+        // Redirect to cast vote page
+        setTimeout(() => {
+          window.location.href = 'cast-vote.html';
+        }, 1000);
+      } catch (error) {
+        utils.showToast(error.message || 'Login failed', 'error');
+        document.getElementById('cnicError').textContent = error.message || 'Login failed';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Voting System - Home</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-logo">
+        <i class="fas fa-vote-yea"></i> Voting System
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="voter-register.html">Voter Registration</a></li>
+        <li><a href="voter-login.html">Voter Login</a></li>
+        <li><a href="cast-vote.html">Cast Vote</a></li>
+        <li><a href="results.html">Results</a></li>
+      </ul>
+      <ul class="nav-links right">
+        <li><a href="admin-login.html">Admin</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <div class="container">
+      <div class="page-header">
+        <h1>Welcome to Online Voting System</h1>
+        <p>Secure, Transparent, and Efficient Digital Voting Platform</p>
+      </div>
+
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="card-title">
+            <i class="fas fa-user-plus"></i> Register as Voter
+          </div>
+          <p class="card-description">
+            New to the system? Register yourself using your CNIC to participate in elections.
+          </p>
+          <div class="card-button-wrapper">
+            <a href="voter-register.html" class="btn btn-primary">
+              Register Now <i class="fas fa-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <i class="fas fa-sign-in-alt"></i> Voter Login
+          </div>
+          <p class="card-description">
+            Already registered? Login with your CNIC to cast your vote.
+          </p>
+          <div class="card-button-wrapper">
+            <a href="voter-login.html" class="btn btn-primary">
+              Login <i class="fas fa-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <i class="fas fa-vote-yea"></i> Cast Your Vote
+          </div>
+          <p class="card-description">
+            Participate in active elections and make your voice heard.
+          </p>
+          <div class="card-button-wrapper">
+            <a href="cast-vote.html" class="btn btn-primary">
+              Vote Now <i class="fas fa-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <i class="fas fa-chart-bar"></i> View Results
+          </div>
+          <p class="card-description">
+            Check election results once the voting period has ended.
+          </p>
+          <div class="card-button-wrapper">
+            <a href="results.html" class="btn btn-primary">
+              View Results <i class="fas fa-arrow-right"></i>
+            </a>
+          </div>
+        </div>
+
+
+       
+      </div>
+
+      <div class="card mt-3">
+        <div class="card-title">
+          <i class="fas fa-lock"></i> Security Features
+        </div>
+        <div class="grid grid-2">
+          <div>
+            <h3><i class="fas fa-check-circle"></i> Unique CNIC Verification</h3>
+            <p>Each voter is verified using their unique 13-digit CNIC number.</p>
+          </div>
+          <div>
+            <h3><i class="fas fa-check-circle"></i> One Vote Per Election</h3>
+            <p>System ensures each voter can only vote once per election.</p>
+          </div>
+          <div>
+            <h3><i class="fas fa-check-circle"></i> Real-time Results</h3>
+            <p>Results are calculated in real-time and displayed transparently.</p>
+          </div>
+          <div>
+            <h3><i class="fas fa-check-circle"></i> Secure Database</h3>
+            <p>All data is stored securely with proper constraints and validations.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

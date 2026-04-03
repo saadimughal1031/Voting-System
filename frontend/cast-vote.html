@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cast Vote - Online Voting System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-logo">
+        <i class="fas fa-vote-yea"></i> Voting System
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="voter-register.html">Voter Registration</a></li>
+        <li><a href="voter-login.html">Voter Login</a></li>
+        <li><a href="cast-vote.html">Cast Vote</a></li>
+        <li><a href="results.html">Results</a></li>
+        <li><a href="admin-login.html">Admin</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <div class="container">
+      <div class="page-header">
+        <h1>Cast Your Vote</h1>
+        <p>Select an election and make your choice</p>
+      </div>
+
+      <!-- Step Indicator -->
+      <div class="step-indicator">
+        <div class="step active" id="step1">1</div>
+        <div class="step-line" id="line1"></div>
+        <div class="step" id="step2">2</div>
+        <div class="step-line" id="line2"></div>
+        <div class="step" id="step3">3</div>
+        <div class="step-line" id="line3"></div>
+        <div class="step" id="step4">4</div>
+      </div>
+
+      <!-- Step 1: Select Election -->
+      <div id="step1Content" class="card">
+        <h2 class="card-title">Step 1: Select Election</h2>
+        <div id="electionsContainer" class="grid grid-2">
+          <p style="text-align: center; color: var(--text-secondary);">Loading elections...</p>
+        </div>
+      </div>
+
+      <!-- Step 2: Select Party -->
+      <div id="step2Content" class="card hidden">
+        <h2 class="card-title">Step 2: Select Party</h2>
+        <div id="partiesContainer" class="grid grid-3">
+        </div>
+        <div class="btn-group" style="margin-top: 2rem;">
+          <button class="btn btn-secondary" onclick="goToStep(1)">
+            <i class="fas fa-arrow-left"></i> Back
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: Select Candidate -->
+      <div id="step3Content" class="card hidden">
+        <h2 class="card-title">Step 3: Select Candidate</h2>
+        <div id="candidatesContainer" class="grid grid-3">
+        </div>
+        <div class="btn-group" style="margin-top: 2rem;">
+          <button class="btn btn-secondary" onclick="goToStep(2)">
+            <i class="fas fa-arrow-left"></i> Back
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 4: Confirm Vote -->
+      <div id="step4Content" class="card hidden">
+        <h2 class="card-title">Step 4: Confirm Your Vote</h2>
+        <div id="confirmDetails" style="text-align: center; padding: 2rem;">
+          <!-- Details will be populated here -->
+        </div>
+        <div class="btn-group" style="justify-content: center; margin-top: 2rem;">
+          <button class="btn btn-secondary" onclick="goToStep(3)">
+            <i class="fas fa-arrow-left"></i> Back
+          </button>
+          <button class="btn btn-primary" id="confirmVoteBtn">
+            <i class="fas fa-check"></i> Confirm Vote
+          </button>
+        </div>
+      </div>
+
+      <!-- Login Prompt -->
+      <div id="loginPrompt" class="card hidden" style="max-width: 600px; margin: 0 auto; text-align: center;">
+        <h2 class="card-title">Login Required</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem;">
+          Please login with your CNIC to cast a vote.
+        </p>
+        <a href="voter-login.html" class="btn btn-primary">
+          <i class="fas fa-sign-in-alt"></i> Go to Login
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    let selectedElection = null;
+    let selectedParty = null;
+    let selectedCandidate = null;
+    let currentStep = 1;
+
+    // Check if user is logged in
+    const voterCNIC = sessionStorage.getItem('voterCNIC');
+    if (!voterCNIC) {
+      document.getElementById('loginPrompt').classList.remove('hidden');
+      document.getElementById('step1Content').classList.add('hidden');
+      document.querySelector('.step-indicator').style.display = 'none';
+    } else {
+      loadElections();
+    }
+
+    // Load active elections
+    async function loadElections() {
+      try {
+        const elections = await electionAPI.getActive();
+        const container = document.getElementById('electionsContainer');
+        
+        if (elections.length === 0) {
+          container.innerHTML = `
+            <div style="grid-column: 1 / -1; text-align: center; padding: 2rem;">
+              <i class="fas fa-info-circle" style="font-size: 3rem; color: var(--text-secondary); margin-bottom: 1rem;"></i>
+              <p style="color: var(--text-secondary);">No active elections at the moment.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = elections.map(election => `
+          <div class="election-card" onclick="selectElection(${election.id}, '${election.name.replace(/'/g, "\\'")}')">
+            <h3 class="card-title-small">${election.name}</h3>
+            ${election.description ? `<p class="card-description">${election.description}</p>` : ''}
+          </div>
+        `).join('');
+      } catch (error) {
+        utils.showToast('Failed to load elections', 'error');
+      }
+    }
+
+    // Select election
+    function selectElection(id, name) {
+      selectedElection = { id, name };
+      document.querySelectorAll('.election-card').forEach(card => card.classList.remove('selected'));
+      event.currentTarget.classList.add('selected');
+      
+      setTimeout(() => {
+        loadParties(id);
+        goToStep(2);
+      }, 500);
+    }
+
+    // Load parties for selected election
+    async function loadParties(electionId) {
+      try {
+        const parties = await electionAPI.getParties(electionId);
+        const container = document.getElementById('partiesContainer');
+        
+        if (parties.length === 0) {
+          container.innerHTML = `
+            <div style="grid-column: 1 / -1; text-align: center; padding: 2rem;">
+              <p style="color: var(--text-secondary);">No parties available for this election.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = parties.map(party => {
+          const imageSrc = party.image ? party.image : '';
+          const imageHtml = imageSrc ? `<img src="${imageSrc}" alt="${party.name}" class="card-image small" onerror="this.style.display='none'">` : '';
+          return `
+            <div class="party-card" onclick="selectParty(${party.id}, '${party.name.replace(/'/g, "\\'")}', '${imageSrc.replace(/'/g, "\\'")}')">
+              ${imageHtml}
+              <h3 class="card-title-small">${party.name}</h3>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        utils.showToast('Failed to load parties', 'error');
+      }
+    }
+
+    // Select party
+    function selectParty(id, name, image) {
+      selectedParty = { id, name, image };
+      document.querySelectorAll('.party-card').forEach(card => card.classList.remove('selected'));
+      event.currentTarget.classList.add('selected');
+      
+      setTimeout(() => {
+        loadCandidates(id);
+        goToStep(3);
+      }, 500);
+    }
+
+    // Load candidates for selected party
+    async function loadCandidates(partyId) {
+      try {
+        const candidates = await partyAPI.getCandidates(partyId);
+        const container = document.getElementById('candidatesContainer');
+        
+        if (candidates.length === 0) {
+          container.innerHTML = `
+            <div style="grid-column: 1 / -1; text-align: center; padding: 2rem;">
+              <p style="color: var(--text-secondary);">No candidates available for this party.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = candidates.map(candidate => {
+          const imageSrc = candidate.image ? candidate.image : '';
+          const imageHtml = imageSrc ? `<img src="${imageSrc}" alt="${candidate.name}" class="card-image small" onerror="this.style.display='none'">` : '';
+          return `
+            <div class="candidate-card" onclick="selectCandidate(${candidate.id}, '${candidate.name.replace(/'/g, "\\'")}', '${imageSrc.replace(/'/g, "\\'")}')">
+              ${imageHtml}
+              <h3 class="card-title-small">${candidate.name}</h3>
+            </div>
+          `;
+        }).join('');
+      } catch (error) {
+        utils.showToast('Failed to load candidates', 'error');
+      }
+    }
+
+    // Select candidate
+    function selectCandidate(id, name, image) {
+      selectedCandidate = { id, name, image };
+      document.querySelectorAll('.candidate-card').forEach(card => card.classList.remove('selected'));
+      event.currentTarget.classList.add('selected');
+      
+      setTimeout(() => {
+        showConfirmStep();
+        goToStep(4);
+      }, 500);
+    }
+
+    // Show confirmation step
+    function showConfirmStep() {
+      const container = document.getElementById('confirmDetails');
+      container.innerHTML = `
+        <div style="background: var(--bg-card); padding: 2rem; border-radius: 12px; margin-bottom: 1rem;">
+          <h3 style="margin-bottom: 1rem;">Election</h3>
+          <p style="color: var(--text-secondary);">${selectedElection.name}</p>
+        </div>
+        <div style="background: var(--bg-card); padding: 2rem; border-radius: 12px; margin-bottom: 1rem;">
+          <h3 style="margin-bottom: 1rem;">Party</h3>
+          ${selectedParty.image ? `<img src="${selectedParty.image}" alt="${selectedParty.name}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 0.5rem;">` : ''}
+          <p style="color: var(--text-secondary);">${selectedParty.name}</p>
+        </div>
+        <div style="background: var(--bg-card); padding: 2rem; border-radius: 12px;">
+          <h3 style="margin-bottom: 1rem;">Candidate</h3>
+          ${selectedCandidate.image ? `<img src="${selectedCandidate.image}" alt="${selectedCandidate.name}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 8px; margin-bottom: 0.5rem;">` : ''}
+          <p style="color: var(--text-secondary);">${selectedCandidate.name}</p>
+        </div>
+      `;
+    }
+
+    // Navigate between steps
+    function goToStep(step) {
+      // Hide all steps
+      document.getElementById('step1Content').classList.add('hidden');
+      document.getElementById('step2Content').classList.add('hidden');
+      document.getElementById('step3Content').classList.add('hidden');
+      document.getElementById('step4Content').classList.add('hidden');
+
+      // Show current step
+      document.getElementById(`step${step}Content`).classList.remove('hidden');
+
+      // Update step indicator
+      for (let i = 1; i <= 4; i++) {
+        const stepEl = document.getElementById(`step${i}`);
+        if (i < step) {
+          stepEl.classList.add('completed');
+          stepEl.classList.remove('active');
+        } else if (i === step) {
+          stepEl.classList.add('active');
+          stepEl.classList.remove('completed');
+        } else {
+          stepEl.classList.remove('active', 'completed');
+        }
+
+        if (i < 4) {
+          const lineEl = document.getElementById(`line${i}`);
+          if (i < step) {
+            lineEl.classList.add('completed');
+          } else {
+            lineEl.classList.remove('completed');
+          }
+        }
+      }
+
+      currentStep = step;
+    }
+
+    // Confirm vote
+    document.getElementById('confirmVoteBtn').addEventListener('click', async () => {
+      if (!voterCNIC) {
+        utils.showToast('Please login first', 'error');
+        window.location.href = 'voter-login.html';
+        return;
+      }
+
+      const btn = document.getElementById('confirmVoteBtn');
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading"></span> Casting vote...';
+
+      try {
+        await voteAPI.cast({
+          cnic: voterCNIC,
+          electionId: selectedElection.id,
+          partyId: selectedParty.id,
+          candidateId: selectedCandidate.id
+        });
+
+        utils.showToast('Vote cast successfully!', 'success');
+        
+        // Clear session
+        sessionStorage.removeItem('voterCNIC');
+        sessionStorage.removeItem('voterName');
+        
+        // Redirect to results after 2 seconds
+        setTimeout(() => {
+          window.location.href = 'results.html';
+        }, 2000);
+      } catch (error) {
+        utils.showToast(error.message || 'Failed to cast vote', 'error');
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+      }
+    });
+  </script>
+</body>
+</html>

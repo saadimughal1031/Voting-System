@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Election Results - Online Voting System</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-logo">
+        <i class="fas fa-vote-yea"></i> Voting System
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="voter-register.html">Voter Registration</a></li>
+        <li><a href="voter-login.html">Voter Login</a></li>
+        <li><a href="cast-vote.html">Cast Vote</a></li>
+        <li><a href="results.html">Results</a></li>
+        <li><a href="admin-login.html">Admin</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <div class="container">
+      <div class="page-header">
+        <h1>Election Results</h1>
+        <p>View results for completed elections</p>
+      </div>
+
+      <div class="card" style="max-width: 800px; margin: 0 auto;">
+        <div class="form-group">
+          <label class="form-label" for="electionSelect">
+            <i class="fas fa-vote-yea"></i> Select Election
+          </label>
+          <select id="electionSelect" class="form-select">
+            <option value="">-- Select an election --</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="resultsContainer" class="results-container">
+        <!-- Results will be displayed here -->
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    let allElections = [];
+
+    // Load all elections
+    async function loadElections() {
+      try {
+        allElections = await electionAPI.getAll();
+        const select = document.getElementById('electionSelect');
+        
+        select.innerHTML = '<option value="">-- Select an election --</option>';
+        allElections.forEach(election => {
+          const option = document.createElement('option');
+          option.value = election.id;
+          option.textContent = `${election.name} (${election.status})`;
+          select.appendChild(option);
+        });
+      } catch (error) {
+        utils.showToast('Failed to load elections', 'error');
+      }
+    }
+
+    // Load results for selected election
+    async function loadResults(electionId) {
+      const container = document.getElementById('resultsContainer');
+      container.innerHTML = '';
+
+      if (!electionId) {
+        return;
+      }
+
+      utils.showLoading();
+
+      try {
+        const results = await resultsAPI.get(electionId);
+        
+        container.innerHTML = `
+          <div class="card">
+            <h2 class="card-title">${results.election.name}</h2>
+            ${results.election.description ? `<p style="color: var(--text-secondary); margin-bottom: 1rem;">${results.election.description}</p>` : ''}
+            <p style="color: var(--text-secondary);">
+              <i class="fas fa-users"></i> Total Votes: <strong>${results.totalVotes}</strong>
+            </p>
+          </div>
+        `;
+
+        if (results.results.length === 0) {
+          container.innerHTML += `
+            <div class="card">
+              <p style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+                No votes cast in this election yet.
+              </p>
+            </div>
+          `;
+          utils.hideLoading();
+          return;
+        }
+
+        // Sort by vote count (descending)
+        const sortedResults = [...results.results].sort((a, b) => b.vote_count - a.vote_count);
+        const maxVotes = sortedResults[0].vote_count;
+
+        sortedResults.forEach((result, index) => {
+          const isWinner = index === 0 && result.vote_count > 0;
+          const percentage = results.totalVotes > 0 ? ((result.vote_count / results.totalVotes) * 100).toFixed(1) : 0;
+          
+          container.innerHTML += `
+            <div class="result-card ${isWinner ? 'winner' : ''}">
+              ${isWinner ? '<div style="text-align: center; margin-bottom: 1rem;"><span class="status-badge status-running"><i class="fas fa-trophy"></i> Winner</span></div>' : ''}
+              <div class="result-header">
+                ${result.candidate_image ? `<img src="${result.candidate_image}" alt="${result.candidate_name}" class="result-image">` : '<div class="result-image" style="background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center;"><i class="fas fa-user" style="font-size: 2rem; color: var(--text-secondary);"></i></div>'}
+                <div class="result-info">
+                  <h3>${result.candidate_name}</h3>
+                  <p><i class="fas fa-flag"></i> ${result.party_name}</p>
+                </div>
+              </div>
+              <div class="vote-bar">
+                <div class="vote-fill" style="width: ${percentage}%">
+                  ${result.vote_count > 0 ? result.vote_count : ''}
+                </div>
+              </div>
+              <div class="vote-count">
+                ${result.vote_count} vote${result.vote_count !== 1 ? 's' : ''} (${percentage}%)
+              </div>
+            </div>
+          `;
+        });
+
+      } catch (error) {
+        container.innerHTML = `
+          <div class="card">
+            <div style="text-align: center; padding: 2rem;">
+              <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: var(--accent-danger); margin-bottom: 1rem;"></i>
+              <p style="color: var(--text-secondary);">${error.message || 'Results are not available for this election.'}</p>
+              <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.5rem;">
+                Results are only available after the election has been stopped by the administrator.
+              </p>
+            </div>
+          </div>
+        `;
+      } finally {
+        utils.hideLoading();
+      }
+    }
+
+    // Event listener for election selection
+    document.getElementById('electionSelect').addEventListener('change', (e) => {
+      loadResults(e.target.value);
+    });
+
+    // Load elections on page load
+    loadElections();
+  </script>
+</body>
+</html>
