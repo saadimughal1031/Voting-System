@@ -44,6 +44,7 @@ function initDatabase() {
         name TEXT NOT NULL,
         description TEXT,
         status TEXT DEFAULT 'draft' CHECK(status IN ('draft', 'running', 'stopped')),
+        is_published BOOLEAN DEFAULT 0,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP
       );
 
@@ -89,8 +90,12 @@ function initDatabase() {
         console.error('Error initializing database:', err.message);
         reject(err);
       } else {
-        console.log('Database schema initialized');
-        resolve();
+        // Migration to add is_published if not exists
+        db.exec('ALTER TABLE elections ADD COLUMN is_published BOOLEAN DEFAULT 0;', (alterErr) => {
+          // It will error if the column exists, we can safely ignore
+          console.log('Database schema initialized');
+          resolve();
+        });
       }
     });
   });

@@ -219,10 +219,10 @@ app.get('/api/results/:electionId', async (req, res) => {
       return res.status(404).json({ error: 'Election not found' });
     }
 
-    // Results only available if election is stopped
-    if (election.status !== 'stopped') {
+    // Results only available if election results are published
+    if (!election.is_published) {
       return res.status(403).json({ 
-        error: 'Results are not available. Election is still running or not started.',
+        error: 'Results are not available. Election results have not been published yet.',
         status: election.status
       });
     }
@@ -363,6 +363,88 @@ app.post('/api/admin/elections/full', async (req, res) => {
   }
 });
 
+// Update full election (unified endpoint)
+app.put('/api/admin/elections/full/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { name, description, parties } = req.body;
+
+    if (!name) {
+      return res.status(400).json({ error: 'Election name is required' });
+    }
+    if (!parties || parties.length === 0) {
+      return res.status(400).json({ error: 'At least one party is required' });
+    }
+    
+    // Validate candidates across all parties
+    let hasCandidates = false;
+    for (const party of parties) {
+      if (party.candidates && party.candidates.length > 0) {
+        hasCandidates = true;
+        break;
+      }
+    }
+    if (!hasCandidates) {
+      return res.status(400).json({ error: 'At least one candidate is required' });
+    }
+
+    try {
+      // Update basic details
+      await run('UPDATE elections SET name = ?, description = ? WHERE id = ?', [name, description || null, id]);
+      
+      // Get existing parties to compute diff
+      const existingParties = await all('SELECT id FROM parties WHERE election_id = ?', [id]);
+      const partyIdsToKeep = parties.map(p => p.id).filter(pid => pid);
+
+      // Delete parties not in the payload
+      for (const ep of existingParties) {
+        if (!partyIdsToKeep.includes(ep.id)) {
+           await run('DELETE FROM parties WHERE id = ?', [ep.id]);
+        }
+      }
+
+      for (const party of parties) {
+        let partyId = party.id;
+        if (!partyId || partyId > 1000000000) { 
+          // new party (frontend uses timestamp > 1bn)
+          const pRes = await run('INSERT INTO parties (election_id, name, image) VALUES (?, ?, ?)', [id, party.name, party.image || null]);
+          partyId = pRes.id;
+        } else {
+          // existing party
+          await run('UPDATE parties SET name = ?, image = ? WHERE id = ?', [party.name, party.image || null, partyId]);
+          
+          // diff candidates for existing party
+          const existingCands = await all('SELECT id FROM candidates WHERE party_id = ?', [partyId]);
+          const candIdsToKeep = party.candidates.map(c => c.id).filter(cid => cid);
+          for (const ec of existingCands) {
+             if (!candIdsToKeep.includes(ec.id)) {
+                await run('DELETE FROM candidates WHERE id = ?', [ec.id]);
+             }
+          }
+        }
+        
+        if (party.candidates) {
+          for (const cand of party.candidates) {
+             if (!cand.id || cand.id > 1000000000) {
+                // new candidate
+                await run('INSERT INTO candidates (election_id, party_id, name, image) VALUES (?, ?, ?, ?)', [id, partyId, cand.name, cand.image || null]);
+             } else {
+                // existing candidate
+                await run('UPDATE candidates SET name = ?, image = ? WHERE id = ?', [cand.name, cand.image || null, cand.id]);
+             }
+          }
+        }
+      }
+      res.json({ message: 'Full election updated successfully' });
+    } catch (dbErr) {
+      throw dbErr;
+    }
+  } catch (err) {
+    console.error('Error updating full election:', err);
+    res.status(500).json({ error: 'Failed to update full election' });
+  }
+});
+
 // Start election
 app.post('/api/admin/elections/:id/start', async (req, res) => {
   try {
@@ -384,6 +466,18 @@ app.post('/api/admin/elections/:id/stop', async (req, res) => {
   } catch (err) {
     console.error('Error stopping election:', err);
     res.status(500).json({ error: 'Failed to stop election' });
+  }
+});
+
+// Publish election results
+app.post('/api/admin/elections/:id/publish', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await run('UPDATE elections SET is_published = 1 WHERE id = ?', [id]);
+    res.json({ message: 'Election published' });
+  } catch (err) {
+    console.error('Error publishing election:', err);
+    res.status(500).json({ error: 'Failed to publish election' });
   }
 });
 

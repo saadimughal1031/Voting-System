@@ -103,6 +103,13 @@ const adminAPI = {
     });
   },
 
+  updateFullElection: async (electionId, electionData) => {
+    return apiCall(`/admin/elections/full/${electionId}`, {
+      method: 'PUT',
+      body: JSON.stringify(electionData)
+    });
+  },
+
   startElection: async (electionId) => {
     return apiCall(`/admin/elections/${electionId}/start`, {
       method: 'POST'
@@ -111,6 +118,12 @@ const adminAPI = {
 
   stopElection: async (electionId) => {
     return apiCall(`/admin/elections/${electionId}/stop`, {
+      method: 'POST'
+    });
+  },
+
+  publishElection: async (electionId) => {
+    return apiCall(`/admin/elections/${electionId}/publish`, {
       method: 'POST'
     });
   },
