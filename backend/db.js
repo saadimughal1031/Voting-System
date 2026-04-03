@@ -2,7 +2,13 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
 
-const DB_PATH = path.join(__dirname, 'data', 'voting.db');
+let DB_PATH;
+if (process.env.VERCEL) {
+  // Use /tmp for serverless environment
+  DB_PATH = path.join('/tmp', 'voting.db');
+} else {
+  DB_PATH = path.join(__dirname, 'data', 'voting.db');
+}
 const DB_DIR = path.dirname(DB_PATH);
 
 // Ensure data directory exists
