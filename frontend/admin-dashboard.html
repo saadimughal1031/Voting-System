@@ -224,64 +224,73 @@
     }
 
     // Party image preview
-    document.getElementById('partyImage').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        if (file.size > 2 * 1024 * 1024) {
-          utils.showToast('Image size should be less than 2MB', 'error');
-          return;
+    const partyImageEl = document.getElementById('partyImage');
+    if (partyImageEl) {
+      partyImageEl.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          if (file.size > 2 * 1024 * 1024) {
+            utils.showToast('Image size should be less than 2MB', 'error');
+            return;
+          }
+          try {
+            partyImageBase64 = await utils.imageToBase64(file);
+            document.getElementById('partyImagePreview').src = partyImageBase64;
+          } catch (error) {
+            utils.showToast('Error loading image', 'error');
+          }
         }
-        try {
-          partyImageBase64 = await utils.imageToBase64(file);
-          document.getElementById('partyImagePreview').src = partyImageBase64;
-        } catch (error) {
-          utils.showToast('Error loading image', 'error');
-        }
-      }
-    });
+      });
+    }
 
     // Candidate image preview
-    document.getElementById('candidateImage').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        if (file.size > 2 * 1024 * 1024) {
-          utils.showToast('Image size should be less than 2MB', 'error');
-          return;
+    const candidateImageEl = document.getElementById('candidateImage');
+    if (candidateImageEl) {
+      candidateImageEl.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          if (file.size > 2 * 1024 * 1024) {
+            utils.showToast('Image size should be less than 2MB', 'error');
+            return;
+          }
+          try {
+            candidateImageBase64 = await utils.imageToBase64(file);
+            document.getElementById('candidateImagePreview').src = candidateImageBase64;
+          } catch (error) {
+            utils.showToast('Error loading image', 'error');
+          }
         }
-        try {
-          candidateImageBase64 = await utils.imageToBase64(file);
-          document.getElementById('candidateImagePreview').src = candidateImageBase64;
-        } catch (error) {
-          utils.showToast('Error loading image', 'error');
-        }
-      }
-    });
+      });
+    }
 
     // Update parties when election is selected for candidate
-    document.getElementById('candidateElection').addEventListener('change', async (e) => {
-      const electionId = e.target.value;
-      const partySelect = document.getElementById('candidateParty');
-      
-      if (!electionId) {
-        partySelect.disabled = true;
-        partySelect.innerHTML = '<option value="">-- Select Election First --</option>';
-        return;
-      }
+    const candidateElectionEl = document.getElementById('candidateElection');
+    if (candidateElectionEl) {
+      candidateElectionEl.addEventListener('change', async (e) => {
+        const electionId = e.target.value;
+        const partySelect = document.getElementById('candidateParty');
+        
+        if (!electionId) {
+          partySelect.disabled = true;
+          partySelect.innerHTML = '<option value="">-- Select Election First --</option>';
+          return;
+        }
 
-      try {
-        const parties = await adminAPI.getParties(electionId);
-        partySelect.disabled = false;
-        partySelect.innerHTML = '<option value="">-- Select Party --</option>';
-        parties.forEach(party => {
-          const option = document.createElement('option');
-          option.value = party.id;
-          option.textContent = party.name;
-          partySelect.appendChild(option);
-        });
-      } catch (error) {
-        utils.showToast('Failed to load parties', 'error');
-      }
-    });
+        try {
+          const parties = await adminAPI.getParties(electionId);
+          partySelect.disabled = false;
+          partySelect.innerHTML = '<option value="">-- Select Party --</option>';
+          parties.forEach(party => {
+            const option = document.createElement('option');
+            option.value = party.id;
+            option.textContent = party.name;
+            partySelect.appendChild(option);
+          });
+        } catch (error) {
+          utils.showToast('Failed to load parties', 'error');
+        }
+      });
+    }
 
     // Create election form
     document.getElementById('createElectionForm').addEventListener('submit', async (e) => {
