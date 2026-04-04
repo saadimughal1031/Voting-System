@@ -73,8 +73,8 @@ Then open `http://localhost:3000` in your browser.
 
 ## Default Admin Credentials
 
-- **Username**: `admin`
-- **Password**: `admin123`
+- **Username**: ******
+- **Password**: ******
 
 *Change these in `backend/.env` file for production use.*
 
