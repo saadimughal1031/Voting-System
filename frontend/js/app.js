@@ -90,35 +90,58 @@ function createToastContainer() {
 
 // Page transition handler
 function initPageTransitions() {
-  const links = document.querySelectorAll('a[href$=".html"]');
+  const overlay = document.querySelector('.page-transition-overlay');
   
+  // Fade out overlay on load
+  if (overlay) {
+    setTimeout(() => {
+      overlay.classList.add('fade-out');
+    }, 100);
+  }
+
+  // Intercept link clicks
+  const links = document.querySelectorAll('a[href$=".html"]');
   links.forEach(link => {
-    link.addEventListener('click', (e) => {
-      const href = link.getAttribute('href');
-      
-      // Don't intercept if it's the same page or external link
-      if (href === window.location.pathname.split('/').pop() || href.startsWith('http')) {
+    link.addEventListener('click', function(e) {
+      const href = this.getAttribute('href');
+      const target = this.getAttribute('target');
+
+      // Only transition internal links that don't open in new tabs
+      if (!href || href.startsWith('http') || target === '_blank' || href.includes('#')) {
         return;
       }
-      
+
+      // Check if it's the same page
+      const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+      if (href === currentPage) {
+        e.preventDefault();
+        return;
+      }
+
       e.preventDefault();
       
-      // Add exit animation
-      const container = document.querySelector('.page-container');
-      if (container) {
-        container.classList.add('page-exit');
-      }
-      
-      // Navigate after animation
-      setTimeout(() => {
+      // Trigger fade in
+      if (overlay) {
+        overlay.classList.remove('fade-out');
+        overlay.classList.add('fade-in');
+        
+        // Navigate after transition completes (400ms match with CSS)
+        setTimeout(() => {
+          window.location.href = href;
+        }, 400);
+      } else {
         window.location.href = href;
-      }, 300);
+      }
     });
   });
 }
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
+  // Create toast container
+  createToastContainer();
+  
+  // Initialize transitions
   initPageTransitions();
   
   // Set active nav link
@@ -130,9 +153,6 @@ document.addEventListener('DOMContentLoaded', () => {
       link.classList.add('active');
     }
   });
-  
-  // Create toast container
-  createToastContainer();
 });
 
 // Export utils
